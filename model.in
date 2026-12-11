@@ -1,0 +1,141 @@
+# ==========================================
+units           metal
+dimension       3
+boundary        p p p
+atom_style      full
+bond_style      morse
+angle_style     harmonic
+dihedral_style  harmonic
+pair_style      mie/cut 12
+timestep        0.001
+neighbor        2.0 bin
+neigh_modify    every 1 delay 0 check yes
+
+read_restart    restart.npt
+
+mass            * 48
+pair_coeff      * * 0.03555893 3.46 12 6
+pair_modify     shift yes
+bond_coeff      * 8.515930 1.55 2.8
+angle_coeff     * 17.75344 120
+dihedral_coeff  * 0.1799628 -1 2
+
+reset_timestep  0
+
+compute         msd all msd
+variable        rmsd_val equal sqrt(c_msd[4])
+
+thermo          100
+thermo_style    custom step temp press density pe ke atoms
+
+compute         box all property/atom x y z
+compute         min all reduce min c_box[2] c_box[3]
+compute         max all reduce max c_box[2] c_box[3]
+
+variable        ycenter equal (c_max[1]+c_min[1])/2
+variable        zcenter equal (c_max[2]+c_min[2])/2
+variable        y_size equal (c_max[1]-c_min[1])/2
+variable        z_size equal (c_max[2]-c_min[2])/2
+
+variable        save_ycenter equal 125
+variable        save_zcenter equal 0
+variable        save_init_radius equal 300*1.2
+
+variable        compress_rate equal 0.0005
+variable        radius1 equal v_save_init_radius-v_compress_rate*step
+fix             cylinder all indent 0.001 cylinder x v_save_ycenter v_save_zcenter v_radius1 side in
+fix             nvt_compress all nvt temp 300.0 300.0 0.1
+fix             momentum all momentum 10 linear 1 1 1 angular
+variable        current_radius equal v_radius1
+
+run             80000
+
+fix             cylinder all indent 0.001 cylinder x ${save_ycenter} ${save_zcenter} 320 side in
+run             100000
+
+reset_timestep  0
+
+variable        radius2 equal 320-v_compress_rate*step
+fix             cylinder all indent 0.001 cylinder x v_save_ycenter v_save_zcenter v_radius2 side in
+run             80000
+
+fix             cylinder all indent 0.001 cylinder x ${save_ycenter} ${save_zcenter} 280 side in
+run             100000
+
+reset_timestep  0
+variable        radius3 equal 280-v_compress_rate*step
+fix             cylinder all indent 0.001 cylinder x v_save_ycenter v_save_zcenter v_radius3 side in
+run             80000
+
+fix             cylinder all indent 0.001 cylinder x ${save_ycenter} ${save_zcenter} 240 side in
+run             100000
+
+reset_timestep  0
+variable        radius4 equal 240-v_compress_rate*step
+fix             cylinder all indent 0.001 cylinder x v_save_ycenter v_save_zcenter v_radius4 side in
+run             80000
+
+fix             cylinder all indent 0.001 cylinder x ${save_ycenter} ${save_zcenter} 200 side in
+run             100000
+
+reset_timestep  0
+variable        radius5 equal 200-v_compress_rate*step
+fix             cylinder all indent 0.001 cylinder x v_save_ycenter v_save_zcenter v_radius5 side in
+run             80000
+
+fix             cylinder all indent 0.001 cylinder x ${save_ycenter} ${save_zcenter} 160 side in
+run             100000
+
+reset_timestep  0
+variable        radius6 equal 160-v_compress_rate*step
+fix             cylinder all indent 0.001 cylinder x v_save_ycenter v_save_zcenter v_radius6 side in
+run             80000
+
+fix             cylinder all indent 0.001 cylinder x ${save_ycenter} ${save_zcenter} 120 side in
+run             100000
+
+reset_timestep  0
+variable        radius7 equal 120-v_compress_rate*step
+fix             cylinder all indent 0.001 cylinder x v_save_ycenter v_save_zcenter v_radius7 side in
+run             80000
+
+fix             cylinder all indent 0.001 cylinder x ${save_ycenter} ${save_zcenter} 80 side in
+run             100000
+
+reset_timestep  0
+variable        radius8 equal 80-v_compress_rate*step
+fix             cylinder all indent 0.001 cylinder x v_save_ycenter v_save_zcenter v_radius8 side in
+run             80000
+
+fix             static_cylinder all indent 0.001 cylinder x ${save_ycenter} ${save_zcenter} 40 side in
+run             100000
+
+fix             heat all nvt temp 300.0 1200.0 0.1
+fix             momentum_heat all momentum 10 linear 1 1 1 angular
+run             50000
+unfix           heat
+unfix           momentum_heat
+
+fix             maintain_temp all nvt temp 1200.0 1200.0 0.1
+fix             momentum_maintain all momentum 10 linear 1 1 1 angular
+run             200000
+unfix           maintain_temp
+unfix           momentum_maintain
+
+fix             cool all nvt temp 1200.0 300.0 0.1
+fix             momentum_cool all momentum 10 linear 1 1 1 angular
+run             50000
+unfix           cool
+unfix           momentum_cool
+
+fix             final_temp all nvt temp 300.0 300.0 0.1
+fix             momentum_final all momentum 10 linear 1 1 1 angular
+run             10000
+unfix           final_temp
+unfix           momentum_final
+
+fix             relax all npt temp 300.0 300.0 0.1 x 0.0 0.0 1.0
+fix             momentum_relax all momentum 10 linear 1 1 1 angular
+run             1000000
+unfix           relax
+unfix           momentum_relax
